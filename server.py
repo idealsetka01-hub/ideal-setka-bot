@@ -17,7 +17,7 @@ from config import TECH_TEXT, PAY_CODE_TO_NAME, AI_API_KEY
 from database import models
 from bot import bot_instance
 from bot.orders import finalize_order
-from bot.handlers.ai import _ask_ai_model, _format_catalog
+from bot.handlers.ai import _ask_ai_model
 from bot.utils import product_full_description, format_price
 
 app = FastAPI(title="IDEAL SETKA API")
@@ -217,7 +217,10 @@ async def api_ask(payload: AskIn):
 
     rows = await models.get_all_active_products()
     try:
-        answer = await _ask_ai_model(payload.question, _format_catalog(rows))
+        # Showroomda narx ko'rsatilmaydi: AI'ga katalog narxsiz beriladi
+        catalog = "\n".join(f"- {p['category_name']}: {product_full_description(p)} ({p['unit']})" for p in rows)
+        note = "\n\n(Showroom: narx aytma, narx so'ralsa operatorga yo'naltir: +998 99 906 10 06.)"
+        answer = await _ask_ai_model(payload.question + note, catalog)
     except Exception:
         raise HTTPException(status_code=502, detail="AI javob bermadi.")
     return {"answer": answer.strip()}
