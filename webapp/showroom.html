@@ -210,29 +210,83 @@ function noiseTex(base, spots, rx, ry, tile) {
 const tex = (map, roughness=.9) => new THREE.MeshStandardMaterial({map, roughness, envMapIntensity:.5});
 const floor = box(scene, 24, .2, 26, tex(noiseTex("#e9e7e2", ["#dedbd4","#f4f2ee"], 12, 13, true), .22), 0, -.1, -3);
 const road = box(scene, 26, .2, 14, tex(noiseTex("#b9b6b0", ["#a7a49e","#cbc8c2"], 13, 7, true)), 0, -.12, 17);
-box(scene, 220, .2, 220, tex(noiseTex("#5f9440", ["#4c7f31","#76ad4f","#3f6e2a"], 60, 60)), 0, -.2, 0);
+box(scene, 220, .2, 220, tex(noiseTex("#8d8f92", ["#7f8185","#9b9da0"], 60, 60)), 0, -.2, 0);
 box(scene, 3, .03, 9, tex(noiseTex("#b3121b", ["#981019","#c91c26"], 3, 9), 1), 0, 0, 14);
-/* tog‘lar */
-for (let i=0;i<26;i++) {
-  const a = i/26*Math.PI*2, r = 95 + (i%3)*9, h = 14 + (i*7)%13, geo = new THREE.ConeGeometry(24, h, 40, 10), p = geo.attributes.position;
-  for (let k=0;k<p.count;k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k); if (y < h/2-.1) p.setY(k, y + Math.sin(x*.7+i)*Math.cos(z*.6)*1.6); }
-  geo.computeVertexNormals();
-  add(scene, geo, mat(i%2 ? 0x6f93a8 : 0x5b8394, 1), Math.sin(a)*r, h/2-1, Math.cos(a)*r).castShadow = false;
-}
-/* daraxtlar */
 const leafGeo = new THREE.CircleGeometry(.17, 5), leafMat = new THREE.MeshStandardMaterial({color:0xffffff, side:THREE.DoubleSide, roughness:.8});
-function tree(x, z, k=1) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(k); scene.add(g);
-  add(g, new THREE.CylinderGeometry(.14, .26, 2.4, 9), mat(0x6b4a30, 1), 0, 1.2, 0);
-  const n = 520, l = new THREE.InstancedMesh(leafGeo, leafMat, n), d = new THREE.Object3D(), c = new THREE.Color();
-  for (let i=0;i<n;i++) {
-    const v = new THREE.Vector3().randomDirection().multiplyScalar(Math.cbrt(Math.random())*1.6);
-    d.position.set(v.x, 3.2+v.y*.85, v.z); d.rotation.set(Math.random()*6, Math.random()*6, 0); d.updateMatrix(); l.setMatrixAt(i, d.matrix);
-    l.setColorAt(i, c.setHSL(.26+Math.random()*.07, .55, .22+Math.random()*.2+v.y*.05));
+/* ---------- shahar: binolar ---------- */
+function facadeTex(wall, cols, rows) {
+  const c = document.createElement("canvas"); c.width = cols*64; c.height = rows*80; const g = c.getContext("2d");
+  g.fillStyle = wall; g.fillRect(0,0,c.width,c.height);
+  for (let i=0;i<cols;i++) for (let j=0;j<rows;j++) {
+    const x = i*64+12, y = j*80+14;
+    g.fillStyle = "#e9e6df"; g.fillRect(x-3, y-3, 46, 58);                       // rom
+    const gr = g.createLinearGradient(x, y, x+40, y+52);
+    gr.addColorStop(0, "#9fc4e4"); gr.addColorStop(.45, "#4a6a86"); gr.addColorStop(1, (i*7+j*3)%11 ? "#2a3c50" : "#e8c98a");
+    g.fillStyle = gr; g.fillRect(x, y, 40, 52);
+    g.fillStyle = "#d9d6cf"; g.fillRect(x+19, y, 2, 52); g.fillRect(x, y+18, 40, 2);
+    g.fillStyle = "#00000033"; g.fillRect(x-6, y+55, 52, 5);                    // tokcha soyasi
+    g.fillStyle = "#cfcac0"; g.fillRect(x-6, y+52, 52, 4);
   }
-  l.castShadow = true; g.add(l);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-[[-16,13,1.3],[16,13,1.3],[-19,22,1.6],[19,22,1.5],[-17,3,1.4],[17,2,1.6],[-18,-9,1.2],[18,-10,1.3],[-24,30,1.8],[24,31,1.7],[-15,30,1.1],[15,31,1.2],[-28,12,1.9],[28,10,2],[-12,-23,1.6],[2,-25,1.9],[14,-22,1.5]].forEach(a => tree(...a));
+const WALLS = ["#d8c3a5", "#b9654a", "#e7e3da", "#8e9aa6", "#c9a06b", "#a9b4a0"];
+function building(x, z, w, floors, ry, k) {
+  const h = floors*1.5 + .9, d = 7, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  const wall = WALLS[k % WALLS.length];
+  const face = cols => new THREE.MeshStandardMaterial({map:facadeTex(wall, cols, floors), roughness:.75, envMapIntensity:.4});
+  const plain = mat(new THREE.Color(wall), .9), front = face(Math.round(w/1.5)), side = face(4);
+  add(g, new THREE.BoxGeometry(w, floors*1.5, d), [side, side, plain, plain, front, front], 0, .9 + floors*.75, 0);
+  box(g, w+.05, .9, d+.05, mat(0x4a4d55, .6), 0, .45, 0);                         // birinchi qavat
+  for (let i=-w/2+1.2; i<w/2-.6; i+=2.2) box(g, 1.5, .7, .06, mat(0x223246, .15, .6), i, .42, d/2+.05);
+  box(g, w+.5, .22, d+.5, mat(0xe4e0d8, .8), 0, h+.05, 0); box(g, w+.3, .12, d+.3, mat(0xe4e0d8, .8), 0, .95, 0);
+  box(g, 1.4, .7, 1.2, mat(0x777c85, .6, .3), -w/4, h+.5, 0); box(g, .9, .45, .9, mat(0x777c85, .6, .3), w/4, h+.38, 1);
+}
+[[-40,-30,10,6],[-28,-32,11,9],[-15,-31,12,5],[-1,-33,13,8],[14,-31,12,6],[28,-32,11,10],[41,-30,10,5]].forEach(([x,z,w,f],k) => building(x, z, w, f, 0, k));
+[[-28,-14,10,5],[-29,-1,11,8],[-28,13,10,4],[-29,46,11,6]].forEach(([x,z,w,f],k) => building(x, z, w, f, Math.PI/2, k+2));
+[[28,-14,11,7],[29,-1,10,4],[28,13,11,9],[29,46,10,5]].forEach(([x,z,w,f],k) => building(x, z, w, f, -Math.PI/2, k+4));
+[[-36,66,12,7],[-22,68,11,4],[-8,66,12,9],[7,68,13,5],[22,66,11,8],[36,68,12,6]].forEach(([x,z,w,f],k) => building(x, z, w, f, Math.PI, k+1));
+
+/* ---------- avtomobil yo‘li ---------- */
+const flat = m => { m.castShadow = false; return m; };
+flat(box(scene, 120, .2, 10, tex(noiseTex("#3a3d42", ["#303338","#4a4d53","#26282c"], 36, 5)), 0, -.11, 30));
+[25, 35].forEach(z => box(scene, 120, .24, .35, mat(0xcfd1d4, .8), 0, -.06, z));                       // bordyur
+[[21.5, 7], [45, 20]].forEach(([z, d]) => flat(box(scene, 120, .2, d, tex(noiseTex("#b4b1ab", ["#a29f99","#c6c3bd"], 60, d/2, true)), 0, -.14, z)));
+[25.6, 34.4].forEach(z => flat(box(scene, 120, .01, .14, mat(0xf1f1f1, .7), 0, .0, z)));
+[29.82, 30.18].forEach(z => flat(box(scene, 120, .01, .12, mat(0xf2b705, .7), 0, .0, z)));
+for (let i=0;i<9;i++) flat(box(scene, 3, .012, .55, mat(0xf1f1f1, .7), 0, .001, 25.8+i*1.05));       // piyodalar o‘tish joyi
+
+/* ---------- avtomobillar ---------- */
+function car(color, x, z, dir) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
+  const paint = new THREE.MeshPhysicalMaterial({color, metalness:.55, roughness:.28, clearcoat:1, clearcoatRoughness:.08});
+  const glassM = new THREE.MeshStandardMaterial({color:0x17232f, metalness:.9, roughness:.08});
+  const extrude = (pts, width, bevel, m) => {
+    const sh = new THREE.Shape(); sh.moveTo(...pts[0]); pts.slice(1).forEach(p => p.length === 4 ? sh.quadraticCurveTo(...p) : sh.lineTo(...p));
+    const geo = new THREE.ExtrudeGeometry(sh, {depth:width, bevelEnabled:true, bevelSize:bevel, bevelThickness:bevel, bevelSegments:4, curveSegments:12});
+    geo.translate(0, 0, -width/2); return add(g, geo, m);
+  };
+  extrude([[-2.15,.42],[2.1,.42],[2.25,.55,2.2,.78],[2.05,.95,1.25,1.02],[-1.45,1.08],[-2.2,1.04,-2.22,.8],[-2.25,.5,-2.15,.42]], 1.6, .1, paint);
+  extrude([[-1.45,1.08],[-.85,1.55,-.3,1.57],[.45,1.56],[.75,1.5,1.3,1.04]], 1.42, .07, glassM);
+  extrude([[-.8,1.57],[-.3,1.65,.45,1.62],[.5,1.57],[-.75,1.56]], 1.44, .04, paint);
+  box(g, .09, .52, 1.6, paint, -.1, 1.33, 0);
+  const tire = mat(0x0e0f11, .9), rim = mat(0xd7dbe0, .2, 1);
+  g.userData.wheels = [];
+  [-1.4, 1.4].forEach(wx => [-.82, .82].forEach(wz => {
+    const w = new THREE.Group(); w.position.set(wx, .38, wz); g.add(w);
+    add(w, new THREE.CylinderGeometry(.38,.38,.26,28), tire).rotation.x = Math.PI/2;
+    add(w, new THREE.CylinderGeometry(.25,.25,.275,24), rim).rotation.x = Math.PI/2;
+    for (let i=0;i<5;i++) box(w, .07, .42, .285, dark, 0, 0, 0).rotation.z = i*Math.PI/5;
+    add(w, new THREE.CylinderGeometry(.07,.07,.3,12), rim).rotation.x = Math.PI/2;
+    g.userData.wheels.push(w);
+  }));
+  [-.55, .55].forEach(cz => {
+    box(g, .06, .13, .34, new THREE.MeshStandardMaterial({color:0xffffff, emissive:0xfff3cf, emissiveIntensity:.9}), 2.29, .76, cz);
+    box(g, .06, .13, .34, new THREE.MeshStandardMaterial({color:0x8a0000, emissive:0xe8131a, emissiveIntensity:.7}), -2.31, .84, cz);
+    box(g, .12, .09, .2, paint, .95, 1.12, cz*1.75);
+  });
+  g.userData.dir = dir; return g;
+}
+const cars = [car(0xe8131a, -22, 27.6, 1), car(0xf2f3f5, 8, 27.6, 1), car(0x0a1fd6, -6, 32.4, -1), car(0x15161a, 26, 32.4, -1), car(0x9aa0a8, 44, 27.6, 1)];
 /* bulutlar */
 { const c = document.createElement("canvas"); c.width = 256; c.height = 128; const g = c.getContext("2d");
   [[70,75,45],[120,58,55],[170,72,46],[205,85,30]].forEach(([x,y,r]) => { const gr = g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,"#ffffffee"); gr.addColorStop(1,"#ffffff00"); g.fillStyle = gr; g.fillRect(0,0,256,128); });
@@ -390,25 +444,24 @@ const wood = mat(0x8a5a36, .5), screenMat = (() => {
   g.fillStyle = "#333"; for (let i=0;i<34;i++) g.fillRect(6+52*(i%5), 27+14*((i*7)%9), 14+(i*11)%28, 4);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({map:t});
 })();
-const clerks = [-6, -2, 2, 6].map((x, i) => {
-  const z = -12.6, desk = new THREE.Group(); desk.position.set(x, 0, z); scene.add(desk);
-  box(desk, 1.9, .05, .85, wood, 0, .76, .55);
-  [[-.9,.18],[.9,.18],[-.9,.92],[.9,.92]].forEach(([a,b]) => box(desk, .05, .74, .05, steel, a, .37, b));
-  box(desk, 1.8, .45, .03, mat(0x2b2f38), 0, .5, .93);
+const clerks = [-2.64, -.88, .88, 2.64].map((x, i) => {
+  const z = -14.55, desk = new THREE.Group(); desk.position.set(x, 0, z); scene.add(desk);
+  box(desk, 1.62, .05, .85, wood, 0, .76, .55);
+  [[-.77,.18],[.77,.18],[-.77,.92],[.77,.92]].forEach(([a,b]) => box(desk, .05, .74, .05, steel, a, .37, b));
+  box(desk, 1.52, .45, .03, mat(0x2b2f38), 0, .5, .93);
   const mon = new THREE.Group(); mon.position.set(.48, .79, .72); mon.rotation.y = Math.PI + .55; desk.add(mon);
   box(mon, .2, .015, .16, dark, 0, 0, 0); box(mon, .03, .16, .03, dark, 0, .08, 0); box(mon, .56, .35, .025, dark, 0, .31, 0);
   add(mon, new THREE.PlaneGeometry(.53, .32), screenMat, 0, .31, .014);
   box(desk, .44, .018, .15, dark, 0, .795, .38); box(desk, .06, .025, .1, dark, .34, .797, .38);
-  [0,1,2].forEach(k => box(desk, .22, .006, .3, mat(0xffffff, .9), -.62+k*.012, .79+k*.007, .5).rotation.y = k*.1);
+  [0,1,2].forEach(k => box(desk, .22, .006, .3, mat(0xffffff, .9), -.56+k*.012, .79+k*.007, .5).rotation.y = k*.1);
   box(desk, .13, .02, .18, mat(0x3a3f4b), -.36, .797, .36);
-  add(desk, new THREE.CylinderGeometry(.04,.035,.1,16), mat([0xe8131a,0x0a1fd6,0xffffff,0x1d6f42][i]), .75, .84, .35);
+  add(desk, new THREE.CylinderGeometry(.04,.035,.1,16), mat([0xe8131a,0x0a1fd6,0xffffff,0x1d6f42][i]), .66, .84, .35);
   const seat = mat(0x191b20, .8);
   box(desk, .5, .08, .48, seat, 0, .46, -.03); box(desk, .48, .62, .07, seat, 0, .83, -.29);
   add(desk, new THREE.CylinderGeometry(.04,.04,.4,10), steel, 0, .24, -.03); add(desk, new THREE.CylinderGeometry(.27,.27,.04,5), dark, 0, .05, -.03);
   const p = makePerson({shirt:["#f2f4f8","#8fb4e8","#e9e3d8","#5c6675"][i], pants:"#22262f"});
   p.g.position.set(x, 0, z); p.phase = i*1.7; return p;
 });
-const tag = label("BUXGALTERIYA", 2.6, .42, "#0a1fd6", "#ffffff"); tag.position.set(0, 1.95, -15.4); scene.add(tag);
 function sit(p, t) {
   if (!p.ok) return;
   p.mixer.update(0);
@@ -541,7 +594,7 @@ const stands = FALLBACK.map((cat, i) => {
 
 /* ---------- harakat ---------- */
 let yaw = 0, pitch = -.02, goal = null;
-camera.position.set(0, 2.2, innerWidth<innerHeight?34:22);
+camera.position.set(0, 3.4, innerWidth<innerHeight?41:39);
 const fly = (x, z, ya, p=-.2) => { while (ya - yaw > Math.PI) ya -= 2*Math.PI; while (ya - yaw < -Math.PI) ya += 2*Math.PI; goal = {x,z,yaw:ya,pitch:p}; };
 const keys = {};
 addEventListener("keydown", e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; keys[e.code] = 1; goal = null; });
@@ -575,7 +628,7 @@ el.addEventListener("pointerup", e => {
 function clamp(p) {
   if (p.z < 10.6 && camera.position.z >= 10.6 && Math.abs(p.x) > 1.6) p.z = 10.6;   // faqat eshikdan kiriladi
   if (p.z < 10.6) p.x = Math.max(-11, Math.min(11, p.x));
-  p.x = Math.max(-20, Math.min(20, p.x)); p.z = Math.max(-10.8, Math.min(36, p.z));
+  p.x = Math.max(-20, Math.min(20, p.x)); p.z = Math.max(-10.8, Math.min(42, p.z));
 }
 
 /* ---------- mahsulot, savat, buyurtma ---------- */
@@ -713,13 +766,14 @@ renderer.setAnimationLoop(() => {
   }
   camera.rotation.set(pitch, yaw, 0);
   show.rotation.y += dt*.35;
+  cars.forEach(c => { c.position.x += c.userData.dir*7*dt; if (c.position.x*c.userData.dir > 60) c.position.x = -60*c.userData.dir; c.userData.wheels.forEach(w => w.rotation.z -= 7/.38*dt); });
   updateSeller(dt);
   clerks.forEach(c => sit(c, clock.elapsedTime));
   renderer.render(scene, camera);
 });
 addEventListener("resize", () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 $("err").remove();
-setTimeout(() => fly(0, 8, 0, -.08), 800);
+
 </script>
 </body>
 </html>
