@@ -14,6 +14,11 @@ def main_menu_kb(categories, webapp_enabled: bool = True):
         rows.append(
             [InlineKeyboardButton(text="🛒 Mini App / Buyurtma", web_app=WebAppInfo(url=WEBAPP_URL))]
         )
+    if WEBAPP_URL and webapp_enabled:
+        showroom_url = WEBAPP_URL.rstrip("/") + "/showroom.html"
+        rows.append(
+            [InlineKeyboardButton(text="🏬 3D Showroom", web_app=WebAppInfo(url=showroom_url))]
+        )
     for cat in categories:
         rows.append([InlineKeyboardButton(text=cat["name"], callback_data=f"cat:{cat['id']}")])
     rows.append([InlineKeyboardButton(text="📞 Aloqa", callback_data="contact")])
