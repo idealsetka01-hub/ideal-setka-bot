@@ -6,16 +6,18 @@ bevosita Telegram bot backendiga (bir xil bazaga) yoziladi va adminlarga yuboril
 """
 import io
 import os
+import time
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, conint, constr
 
-from config import TECH_TEXT, PAY_CODE_TO_NAME
+from config import TECH_TEXT, PAY_CODE_TO_NAME, AI_API_KEY
 from database import models
 from bot import bot_instance
 from bot.orders import finalize_order
+from bot.handlers.ai import _ask_ai_model, _format_catalog
 from bot.utils import product_full_description, format_price
 
 app = FastAPI(title="IDEAL SETKA API")
@@ -188,3 +190,34 @@ async def api_create_order(payload: OrderIn):
         "total": result["total"],
         "needs_receipt": True,
     }
+
+
+# ---------------------------------------------------------------------------
+# 3D showroom: sotuvchiga savol
+# ---------------------------------------------------------------------------
+_ask_times: list[float] = []
+
+
+class AskIn(BaseModel):
+    question: constr(min_length=1, max_length=300)
+
+
+@app.post("/api/ask")
+async def api_ask(payload: AskIn):
+    await _guard()
+    if not AI_API_KEY:
+        raise HTTPException(status_code=503, detail="AI sozlanmagan.")
+
+    # AI xarajatini cheklash: barcha mijozlar uchun daqiqasiga 20 ta savol
+    now = time.monotonic()
+    _ask_times[:] = [t for t in _ask_times if now - t < 60]
+    if len(_ask_times) >= 20:
+        raise HTTPException(status_code=429, detail="Birozdan so‘ng urinib ko‘ring.")
+    _ask_times.append(now)
+
+    rows = await models.get_all_active_products()
+    try:
+        answer = await _ask_ai_model(payload.question, _format_catalog(rows))
+    except Exception:
+        raise HTTPException(status_code=502, detail="AI javob bermadi.")
+    return {"answer": answer.strip()}
