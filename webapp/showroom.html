@@ -327,11 +327,6 @@ const Z = FALLBACK.map(zone);
   for (let i=0;i<4;i++) box(g, .25, .09, .12, mat(0xb4552f,.8), x-.75+i*.5, .83, z+.1);
   paper(g, "СЕТКА КЛАДОЧНАЯ", "0.33 / 3 м", x, .32, z+.46); solid(x, z, 2.3, 1); }
 
-/* 4) SUVOQ SETKA: markazdagi kichik rulonlar */
-{ const g = Z[3];
-  [[-.75,-6.3,"#c9ced4",1.35],[-.3,-6.05,"#3b3530",1.3],[.15,-6.35,"#3b3530",1.15],[.55,-6.05,"#34363a",1.1],[.9,-6.4,"#34363a",1.1],[-.55,-6.75,"#c9ced4",1.5],[.05,-6.85,"#4a4c50",1.45]].forEach(([x,z,c,h]) => bale(g, x, z, .19, h, "grid", c));
-  paper(g, "СУВОҚ СЕТКА", "1×12 м · 1×15 м", .15, .62, -5.82); solid(.05, -6.4, 2.2, 1.2); }
-
 /* 5) QUSH SETKA: kontaktli rangli va osinkovka rulonlar */
 { const g = Z[4], x = 5.4, z = -4.3;
   trolley(g, x, z, 2.8, 1.1);
@@ -400,14 +395,7 @@ box(scene, .9, .4, 2.6, sofa, -9.35, .25, -2.6); box(scene, .25, .55, 2.6, sofa,
   box(scene, .9, 1.9, .05, greenPaint, -4, 1.15, -6.18);
   add(scene, new THREE.PlaneGeometry(.8, 1.65), new THREE.MeshStandardMaterial({map:sw, roughness:.5}), -4, 1.15, -6.15);
   [-.35,.35].forEach(dx => box(scene, .05, .06, .6, greenPaint, -4+dx, .05, -6.05));
-  [-.22,.22].forEach(dx => add(scene, new THREE.TorusGeometry(.9,.022,8,24,Math.PI*.6), redPaint, 4+dx-0, .75, -5.3).rotation.set(0, Math.PI/2, -.9)); }
-
-/* ---------- zina (o‘ng tomonda) ---------- */
-{ const rail = mat(0xd5d8dc, .2, 1);
-  for (let i=0;i<14;i++) { const y = .22*(i+1), z = -14.2 - i*.36; box(scene, 1.5, .07, .4, granite, 9.2, y, z); box(scene, 1.5, .2, .36, white, 9.2, y-.13, z);
-    if (i%2 === 0) add(scene, new THREE.CylinderGeometry(.02,.02,1,8), rail, 8.45, y+.52, z); }
-  [1.05, .75, .45].forEach(off => wires(scene, [[[8.45, .22+off, -14.2], [8.45, 3.08+off, -18.9]]], off > 1 ? .035 : .014, rail));
-  solid(9.2, -16.6, 1.7, 5.2); }
+ }
 
 /* ---------- yong‘in burchagi taxtasi bilan old stend ---------- */
 { const x = -4.9, z = -3.4;
@@ -516,7 +504,7 @@ const SIGNS = [[-2.9,2.45,-12.6],[6.7,2.75,-9.8],[-6.8,1.9,-16.9],[0,2.15,-6.4],
 const signs = [];
 const stands = FALLBACK.map((cat, i) => {
   const g = Z[i];
-  const s = label(cat.name, 1.5, .28, "#1b2fc0", "#ffffff"); s.position.set(...SIGNS[i]); scene.add(s); s.userData.stand = i; signs.push(s);
+  const s = label(cat.name, 1.5, .28, "#1b2fc0", "#ffffff"); s.position.set(...SIGNS[i]); s.userData.stand = i; if (i !== 3) { scene.add(s); signs.push(s); }
   g.traverse(o => o.userData.stand = i);
   const [vx, vz, yaw] = VIEWS[i];
   const holder = new THREE.Group(); scene.add(holder);
