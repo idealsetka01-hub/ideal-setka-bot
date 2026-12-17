@@ -255,38 +255,6 @@ flat(box(scene, 120, .2, 10, tex(noiseTex("#3a3d42", ["#303338","#4a4d53","#2628
 [29.82, 30.18].forEach(z => flat(box(scene, 120, .01, .12, mat(0xf2b705, .7), 0, .0, z)));
 for (let i=0;i<9;i++) flat(box(scene, 3, .012, .55, mat(0xf1f1f1, .7), 0, .001, 25.8+i*1.05));       // piyodalar o‘tish joyi
 
-/* ---------- avtomobillar ---------- */
-function car(color, x, z, dir) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
-  const paint = new THREE.MeshPhysicalMaterial({color, metalness:.55, roughness:.28, clearcoat:1, clearcoatRoughness:.08});
-  const glassM = new THREE.MeshStandardMaterial({color:0x17232f, metalness:.9, roughness:.08});
-  const extrude = (pts, width, bevel, m) => {
-    const sh = new THREE.Shape(); sh.moveTo(...pts[0]); pts.slice(1).forEach(p => p.length === 4 ? sh.quadraticCurveTo(...p) : sh.lineTo(...p));
-    const geo = new THREE.ExtrudeGeometry(sh, {depth:width, bevelEnabled:true, bevelSize:bevel, bevelThickness:bevel, bevelSegments:4, curveSegments:12});
-    geo.translate(0, 0, -width/2); return add(g, geo, m);
-  };
-  extrude([[-2.15,.42],[2.1,.42],[2.25,.55,2.2,.78],[2.05,.95,1.25,1.02],[-1.45,1.08],[-2.2,1.04,-2.22,.8],[-2.25,.5,-2.15,.42]], 1.6, .1, paint);
-  extrude([[-1.45,1.08],[-.85,1.55,-.3,1.57],[.45,1.56],[.75,1.5,1.3,1.04]], 1.42, .07, glassM);
-  extrude([[-.8,1.57],[-.3,1.65,.45,1.62],[.5,1.57],[-.75,1.56]], 1.44, .04, paint);
-  box(g, .09, .52, 1.6, paint, -.1, 1.33, 0);
-  const tire = mat(0x0e0f11, .9), rim = mat(0xd7dbe0, .2, 1);
-  g.userData.wheels = [];
-  [-1.4, 1.4].forEach(wx => [-.82, .82].forEach(wz => {
-    const w = new THREE.Group(); w.position.set(wx, .38, wz); g.add(w);
-    add(w, new THREE.CylinderGeometry(.38,.38,.26,28), tire).rotation.x = Math.PI/2;
-    add(w, new THREE.CylinderGeometry(.25,.25,.275,24), rim).rotation.x = Math.PI/2;
-    for (let i=0;i<5;i++) box(w, .07, .42, .285, dark, 0, 0, 0).rotation.z = i*Math.PI/5;
-    add(w, new THREE.CylinderGeometry(.07,.07,.3,12), rim).rotation.x = Math.PI/2;
-    g.userData.wheels.push(w);
-  }));
-  [-.55, .55].forEach(cz => {
-    box(g, .06, .13, .34, new THREE.MeshStandardMaterial({color:0xffffff, emissive:0xfff3cf, emissiveIntensity:.9}), 2.29, .76, cz);
-    box(g, .06, .13, .34, new THREE.MeshStandardMaterial({color:0x8a0000, emissive:0xe8131a, emissiveIntensity:.7}), -2.31, .84, cz);
-    box(g, .12, .09, .2, paint, .95, 1.12, cz*1.75);
-  });
-  g.userData.dir = dir; return g;
-}
-const cars = [car(0xe8131a, -22, 27.6, 1), car(0xf2f3f5, 8, 27.6, 1), car(0x0a1fd6, -6, 32.4, -1), car(0x15161a, 26, 32.4, -1), car(0x9aa0a8, 44, 27.6, 1)];
 /* bulutlar */
 { const c = document.createElement("canvas"); c.width = 256; c.height = 128; const g = c.getContext("2d");
   [[70,75,45],[120,58,55],[170,72,46],[205,85,30]].forEach(([x,y,r]) => { const gr = g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,"#ffffffee"); gr.addColorStop(1,"#ffffff00"); g.fillStyle = gr; g.fillRect(0,0,256,128); });
@@ -766,7 +734,6 @@ renderer.setAnimationLoop(() => {
   }
   camera.rotation.set(pitch, yaw, 0);
   show.rotation.y += dt*.35;
-  cars.forEach(c => { c.position.x += c.userData.dir*7*dt; if (c.position.x*c.userData.dir > 60) c.position.x = -60*c.userData.dir; c.userData.wheels.forEach(w => w.rotation.z -= 7/.38*dt); });
   updateSeller(dt);
   clerks.forEach(c => sit(c, clock.elapsedTime));
   renderer.render(scene, camera);
