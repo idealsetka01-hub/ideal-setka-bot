@@ -420,15 +420,6 @@ function variant(g, cat, item) {
   } else MODELS[cat](g);
 }
 
-/* ---------- 4 ta ustun ---------- */
-const COLUMNS = [[-4.8,1.5],[4.8,1.5],[-4.8,-8.5],[4.8,-8.5]];
-{ const stone = tex(noiseTex("#f1ece4", ["#d9d2c6","#fbf8f3","#c9c1b4"], 2, 4), .25), gold = mat(0xc9a45c, .25, 1);
-  COLUMNS.forEach(([x,z]) => {
-    add(scene, new THREE.CylinderGeometry(.34,.34,5.7,32), stone, x, 2.85, z);
-    [[.12,.24],[5.55,.3]].forEach(([y,h]) => box(scene, .92, h, .92, mat(0x22262e,.4,.4), x, y, z));
-    [.3, 3.1, 5.3].forEach(y => add(scene, new THREE.TorusGeometry(.355,.03,10,40), gold, x, y, z).rotation.x = Math.PI/2);
-  });
-}
 /* ---------- oynali, ikki tavaqali eshik (ichkariga ochiladi) ---------- */
 const doorGlass = new THREE.MeshStandardMaterial({color:0xbfe0f5, transparent:true, opacity:.28, roughness:.04, metalness:.4});
 const frameM = mat(0x1a1d23, .35, .7);
@@ -500,7 +491,6 @@ el.addEventListener("pointerup", e => {
 function clamp(p) {
   const was = camera.position.z;
   if (doorOpen < .7 && Math.abs(p.x) <= 2 && (was - 10)*(p.z - 10) <= 0.0 && Math.abs(p.z - 10) < 1) p.z = was >= 10 ? 10.3 : 9.7;
-  COLUMNS.forEach(([x,z]) => { const dx = p.x-x, dz = p.z-z, d = Math.hypot(dx,dz); if (d < .75 && d > 0) { p.x = x + dx/d*.75; p.z = z + dz/d*.75; } });
   if (p.z < 10.6 && camera.position.z >= 10.6 && Math.abs(p.x) > 1.6) p.z = 10.6;   // faqat eshikdan kiriladi
   if (p.z < 10.6) p.x = Math.max(-11, Math.min(11, p.x));
   p.x = Math.max(-20, Math.min(20, p.x)); p.z = Math.max(-10.8, Math.min(42, p.z));
@@ -667,7 +657,7 @@ renderer.setAnimationLoop(() => {
   doors.forEach(d => d.p.rotation.y = -d.side*doorOpen*1.5);
   // ko‘z balandligi: odam yerda yuradi, qadamda yengil tebranadi
   const step = Math.hypot(p.x - last.x, p.z - last.z); last.copy(p); walked += step;
-  p.y = 1.7 + (step > .002 ? Math.sin(walked*5.5)*.03 : 0);
+  p.y = 1.7;
   camera.rotation.set(pitch, yaw, 0);
   show.rotation.y += dt*.35;
   renderer.render(scene, camera);
