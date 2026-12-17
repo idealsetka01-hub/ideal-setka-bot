@@ -241,8 +241,8 @@ function building(x, z, w, floors, ry, k) {
   box(g, w+.5, .22, d+.5, mat(0xe4e0d8, .8), 0, h+.05, 0); box(g, w+.3, .12, d+.3, mat(0xe4e0d8, .8), 0, .95, 0);
   box(g, 1.4, .7, 1.2, mat(0x777c85, .6, .3), -w/4, h+.5, 0); box(g, .9, .45, .9, mat(0x777c85, .6, .3), w/4, h+.38, 1);
 }
-// bitta zich qator: binolar yonma-yon, showroom ortida
-{ let x = -56; [[11,6],[10,9],[12,5],[9,8],[11,7],[10,10],[12,6],[9,9],[11,5],[10,8],[8,7]].forEach(([w,f],k) => { building(x + w/2, -24, w, f, 0, k); x += w + .55; }); }
+// binolar showroomga yopishgan, u bilan bitta qatorda (old chizig‘i z = 10)
+[-1, 1].forEach(side => { let x = 12.2; [[9,6],[10,8],[9,5],[11,7],[10,6]].forEach(([w,f],k) => { building(side*(x + w/2), 6.5, w, f, 0, k + (side > 0 ? 2 : 0)); x += w; }); });
 
 /* ---------- avtomobil yo‘li ---------- */
 const flat = m => { m.castShadow = false; return m; };
