@@ -433,7 +433,7 @@ box(scene, 6.6, .5, 1.5, pvc, 0, 3.85, 1.0); for (let x=-2.75;x<3;x+=1.1) box(sc
 const acUnit = (x, y) => { box(scene, 1.05, .72, .34, pvc, x, y, .48); add(scene, new THREE.CircleGeometry(.27, 28), dark, x-.15, y, .655); for (let r=.07;r<.28;r+=.05) add(scene, new THREE.TorusGeometry(r,.006,5,32), lampRim, x-.15, y, .66); };
 acUnit(4.2, 4.35); acUnit(-4.6, 4.45);
 { const nameT = canvasTex(1024, 200, g => { if (emblem) { const c = document.createElement("canvas"); c.width = emblem.width; c.height = emblem.height; const x = c.getContext("2d"); x.drawImage(emblem,0,0); const d = x.getImageData(0,0,c.width,c.height), px = d.data; for (let i=0;i<px.length;i+=4) if (px[i] > 215) { px[i]=25; px[i+1]=27; px[i+2]=32; } x.putImageData(d,0,0); g.drawImage(c, 120, 10, 195, 182); }
-    g.font = '800 108px "Roboto Condensed",sans-serif'; g.textBaseline = "middle"; g.fillStyle = "#1b2fc0"; g.fillText("IDEAL", 340, 105); g.fillStyle = "#d31219"; g.fillText("SETKA", 340 + g.measureText("IDEAL ").width, 105); });
+    g.font = '800 98px "Roboto Condensed",sans-serif'; g.textBaseline = "middle"; g.fillStyle = "#1b2fc0"; g.fillText("IDEAL", 340, 105); g.fillStyle = "#d31219"; g.fillText("SETKA", 340 + g.measureText("IDEAL ").width, 105); });
   add(scene, new THREE.PlaneGeometry(6, 6*200/1024), new THREE.MeshBasicMaterial({map:nameT, transparent:true, toneMapped:false}), 0, 5.75, .34); }
 /* yo‘lak, ikki zina, sun’iy maysa, hovli */
 const asphalt = tex(canvasTex(256, 256, speckle("#8b8a87", ["#777672","#9d9c99","#6d6c69"], 4000, 3), 30, 14), .95);
