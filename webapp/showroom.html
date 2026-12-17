@@ -52,7 +52,7 @@ body.clean #pad{bottom:12px}body.clean #side{top:12px}
 <div id="modal" class="box" hidden></div>
 <div id="pad"><i></i><button data-key="KeyW">▲</button><i></i><button data-key="ArrowLeft">⟲</button><button data-key="KeyS">▼</button><button data-key="ArrowRight">⟳</button></div>
 <div id="side"><button id="fsBtn" aria-label="Ekranni kattalashtirish">⛶</button><button id="callBtn" aria-label="Aloqa">📞</button></div>
-<div id="contacts" class="box" hidden><a href="tel:+998999061006">📞 +998 99 906 10 06</a><a id="tgLink" href="https://t.me/idealsetka_rasmiy" target="_blank" rel="noopener">✈️ Telegram: @idealsetka_rasmiy</a><small style="font-size:9px;color:#8a8f99">3D bosh modeli: Lee Perry-Smith, Infinite (CC BY 3.0)</small></div>
+<div id="contacts" class="box" hidden><a href="tel:+998999061006">📞 +998 99 906 10 06</a><a id="tgLink" href="https://t.me/idealsetka_rasmiy" target="_blank" rel="noopener">✈️ Telegram: @idealsetka_rasmiy</a></div>
 <div id="nav"></div>
 <div id="err">3D showroom yuklanmoqda…</div>
 <script>
@@ -60,11 +60,9 @@ const FALLBACK = [{"name": "YO‘L SETKA", "items": [{"desc": "2.0/100×100/1×3
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-let THREE, GLTFLoader, SkeletonUtils;
+let THREE;
 try {
   THREE = await import("three");
-  ({GLTFLoader} = await import("three/addons/loaders/GLTFLoader.js"));
-  SkeletonUtils = await import("three/addons/utils/SkeletonUtils.js");
 } catch (e) { document.getElementById("err").textContent = "3D kutubxona yuklanmadi. Internetni tekshirib, sahifani yangilang."; throw e; }
 
 const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand(); tg?.disableVerticalSwipes?.();
@@ -326,94 +324,6 @@ box(scene, 8, 5, .2, mat(0x1c1f27, .7), 0, 2.5, -15.6);
 for (let x=-3.9; x<4; x+=.3) box(scene, .1, 5, .06, mat(0x2b2f38), x, 2.5, -15.49);
 sign(7, 0, 3.6, -15.45);
 
-/* ---------- odamlar (skeletli 3D model + skanerlangan bosh) ---------- */
-const gltf = new GLTFLoader(), tl = new THREE.TextureLoader();
-let human = null, headModel = null;
-try {
-  const glb = async u => u.startsWith("data:")
-    ? gltf.parseAsync(Uint8Array.from(atob(u.slice(u.indexOf(",")+1)), c => c.charCodeAt(0)).buffer, "")
-    : gltf.loadAsync(u);
-  const [a, b, map] = await Promise.all([glb("models/human.glb"), glb("models/head.glb"), tl.loadAsync("models/head.jpg")]);
-  map.colorSpace = THREE.SRGBColorSpace; human = a;
-  b.scene.traverse(o => { if (o.isMesh) { headModel = o; o.material = new THREE.MeshStandardMaterial({map, roughness:.65, envMapIntensity:.35}); } });
-} catch (e) { console.warn("Odam modeli yuklanmadi", e); const h = document.getElementById("hint"); h.textContent = "Xodimlar modeli yuklanmadi: " + e.message; h.id = ""; h.style.cssText = "position:fixed;left:8px;right:8px;top:64px;background:#b00;color:#fff;padding:8px;font-size:12px"; }
-const patch = (w, map=logoTex) => new THREE.Mesh(new THREE.PlaneGeometry(w, w*218/526), new THREE.MeshStandardMaterial({map, roughness:.9, envMapIntensity:.3}));
-const v3 = (x,y,z) => new THREE.Vector3(x,y,z);
-/* suyakni dunyo koordinatasidagi yo‘nalishga buradi */
-function aim(bone, child, dir, k=1) {
-  bone.updateWorldMatrix(true, true);
-  const a = bone.getWorldPosition(v3()), cur = child.getWorldPosition(v3()).sub(a).normalize();
-  const q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize()).multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
-  const local = bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q);
-  bone.quaternion.slerp(local, k); bone.updateWorldMatrix(false, true);
-}
-/* qo‘lni nishon nuqtaga olib boradi (ikki suyakli IK) */
-function reach(p, side, target, pole, k=1) {
-  const up = p.bone(side+"Arm"), mid = p.bone(side+"ForeArm"), hand = p.bone(side+"Hand");
-  p.g.updateWorldMatrix(true, true);
-  const S = up.getWorldPosition(v3()), E = mid.getWorldPosition(v3()), H = hand.getWorldPosition(v3());
-  const a = S.distanceTo(E), b = E.distanceTo(H), T = p.g.localToWorld(target.clone()), d = T.clone().sub(S);
-  const len = Math.min(d.length(), a+b-.001); d.normalize();
-  const x = (a*a - b*b + len*len)/(2*len), h = Math.sqrt(Math.max(0, a*a - x*x));
-  const P = pole.clone().applyQuaternion(p.g.getWorldQuaternion(new THREE.Quaternion())); P.addScaledVector(d, -P.dot(d)).normalize();
-  const elbow = S.clone().addScaledVector(d, x).addScaledVector(P, h);
-  aim(up, mid, elbow.sub(S), k);
-  aim(mid, hand, S.clone().addScaledVector(d, len).sub(mid.getWorldPosition(v3())), k);
-}
-function makePerson({shirt="#0a1fd6", pants="#1c2029", cap=false, badge=false}) {
-  const g = new THREE.Group(); scene.add(g);
-  const p = {g, bone:() => null, ok:false};
-  if (!human || !headModel) return p;
-  const body = SkeletonUtils.clone(human.scene); g.add(body);
-  const cShirt = new THREE.Color(shirt), cPants = new THREE.Color(pants), cSkin = new THREE.Color("#b98a70"), cShoe = new THREE.Color("#15151a"), cBelt = new THREE.Color("#2a1c14");
-  body.traverse(o => {
-    if (!o.isSkinnedMesh) return;
-    const geo = o.geometry.clone(), pos = geo.attributes.position, col = new Float32Array(pos.count*3);
-    for (let i=0;i<pos.count;i++) {
-      const x = Math.abs(pos.getX(i)), y = pos.getY(i);
-      const c = y < .09 ? cShoe : y < .99 && x < .35 ? cPants : y < 1.03 && x < .3 ? cBelt : (y > 1.49 && x < .07) ? cSkin : (y < 1.6 && x < .2) || (x >= .2 && x < .43 && y > 1.2) ? cShirt : cSkin;
-      col.set([c.r, c.g, c.b], i*3);
-    }
-    geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); o.geometry = geo;
-    o.material = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.82, envMapIntensity:.35});
-    o.castShadow = true; o.frustumCulled = false;
-  });
-  p.bone = n => body.getObjectByName("mixamorig" + n);
-  p.ok = true; p.body = body;
-  g.updateWorldMatrix(true, true);
-  const neck = p.bone("Neck"), headBone = p.bone("Head");
-  const head = new THREE.Group(); g.add(head); head.position.set(0, 1.66, .02);
-  const face = new THREE.Mesh(headModel.geometry, headModel.material); face.scale.setScalar(.043); face.position.y = -.005; face.castShadow = true; head.add(face);
-  if (cap) {
-    const fabric = mat(0x0a1fd6, .85);
-    const dome = add(head, new THREE.SphereGeometry(.112, 32, 16, 0, Math.PI*2, 0, Math.PI*.5), fabric, 0, .072, -.012); dome.scale.set(1, .85, 1.16);
-    const visor = add(head, new THREE.CylinderGeometry(.092, .092, .012, 32, 1, false, -Math.PI/2, Math.PI), mat(0xe8131a, .8), 0, .075, .092); visor.scale.z = 1.05; visor.rotation.x = .1;
-    const front = patch(.1); front.position.set(0, .122, .116); front.rotation.x = -.42; head.add(front);
-  } else {
-    const hair = add(head, new THREE.SphereGeometry(.108, 32, 16, 0, Math.PI*2, 0, Math.PI*.5), mat(0x17100c, .95), 0, .06, -.022); hair.scale.set(1, .98, 1.14); hair.rotation.x = -.28;
-  }
-  g.updateWorldMatrix(true, true);
-  headBone.scale.setScalar(.001); neck.attach(head);
-  if (badge) {
-    const spine = p.bone("Spine2");
-    const front = patch(.19); front.position.set(.0, 1.35, .137); g.add(front); spine.attach(front);
-    const back = patch(.3); back.position.set(0, 1.33, -.142); back.rotation.y = Math.PI; g.add(back); spine.attach(back);
-  }
-  p.mixer = new THREE.AnimationMixer(body); p.act = {};
-  human.animations.forEach(c => { const clip = c.clone(); clip.tracks = clip.tracks.filter(t => !t.name.endsWith(".scale")); p.act[c.name] = p.mixer.clipAction(clip); });
-  p.cur = p.act.idle; p.cur.play(); p.mixer.update(Math.random()*2);
-  p.play = n => { const a = p.act[n]; if (a === p.cur) return; a.reset().play(); p.cur.crossFadeTo(a, .3); p.cur = a; };
-  return p;
-}
-/* ---------- sotuvchi ---------- */
-const HOME = v3(3.2, 0, 7.2);
-const seller = makePerson({cap:true, badge:true});
-seller.g.position.copy(HOME); seller.g.rotation.y = -.5;
-const hitbox = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 2, 8), new THREE.MeshBasicMaterial({transparent:true, opacity:0, depthWrite:false}));
-hitbox.position.y = 1; hitbox.userData.seller = true; seller.g.add(hitbox);
-const bubble = label("Assalomu alaykum! Xush kelibsiz", 1.35, .24, "#ffffff", "#14181f");
-bubble.position.y = 2.12; bubble.visible = false; bubble.userData.seller = true; seller.g.add(bubble);
-
 /* ---------- buxgalteriya: 4 ta ish stoli ---------- */
 const wood = mat(0x8a5a36, .5), screenMat = (() => {
   const c = document.createElement("canvas"); c.width = 256; c.height = 160; const g = c.getContext("2d");
@@ -423,7 +333,7 @@ const wood = mat(0x8a5a36, .5), screenMat = (() => {
   g.fillStyle = "#333"; for (let i=0;i<34;i++) g.fillRect(6+52*(i%5), 27+14*((i*7)%9), 14+(i*11)%28, 4);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({map:t});
 })();
-const clerks = [-3.6, -1.2, 1.2, 3.6].map((x, i) => {
+[-3.6, -1.2, 1.2, 3.6].forEach((x, i) => {
   const z = -12.7, desk = new THREE.Group(); desk.position.set(x, 0, z); scene.add(desk);
   box(desk, 1.62, .05, .85, wood, 0, .76, .55);
   [[-.77,.18],[.77,.18],[-.77,.92],[.77,.92]].forEach(([a,b]) => box(desk, .05, .74, .05, steel, a, .37, b));
@@ -438,49 +348,7 @@ const clerks = [-3.6, -1.2, 1.2, 3.6].map((x, i) => {
   const seat = mat(0x191b20, .8);
   box(desk, .5, .08, .48, seat, 0, .46, -.03); box(desk, .48, .62, .07, seat, 0, .83, -.29);
   add(desk, new THREE.CylinderGeometry(.04,.04,.4,10), steel, 0, .24, -.03); add(desk, new THREE.CylinderGeometry(.27,.27,.04,5), dark, 0, .05, -.03);
-  const p = makePerson({shirt:["#f2f4f8","#8fb4e8","#e9e3d8","#5c6675"][i], pants:"#22262f"});
-  p.g.position.set(x, 0, z); p.phase = i*1.7; return p;
 });
-function sit(p, t) {
-  if (!p.ok) return;
-  p.mixer.update(0);
-  const hips = p.bone("Hips");
-  p.body.position.y = -.46;
-  const fwd = v3(0,-.04,1);
-  ["Left","Right"].forEach(s => { aim(p.bone(s+"UpLeg"), p.bone(s+"Leg"), fwd); aim(p.bone(s+"Leg"), p.bone(s+"Foot"), v3(0,-1,.06)); });
-  [["Left",1],["Right",-1]].forEach(([s,d]) => reach(p, s, v3(d*.13 + Math.sin(t*1.3+p.phase+d)*.015, .85 + Math.max(0, Math.sin(t*9+p.phase+d*2))*.012, .36), v3(d, -.7, -.5)));
-}
-
-/* qo‘l ko‘ksida salomlashish */
-let greet = 0, greetT = 0, greeted = false, sellerDt = 0;
-function updateSeller(dt) {
-  const c = camera.position, g = seller.g, inside = c.z < 10.4;
-  const toCam = v3(c.x - g.position.x, 0, c.z - g.position.z), dist = toCam.length();
-  let target = HOME;
-  if (inside && Math.hypot(c.x-HOME.x, c.z-HOME.z) < 9) {
-    target = dist > 2.1 ? v3(c.x, 0, c.z).addScaledVector(toCam.normalize(), -1.9) : g.position;
-  }
-  const move = v3(target.x - g.position.x, 0, target.z - g.position.z), m = move.length();
-  const walking = m > .12;
-  let face = walking ? Math.atan2(move.x, move.z) : Math.atan2(c.x - g.position.x, c.z - g.position.z);
-  if (walking) g.position.addScaledVector(move.normalize(), Math.min(m, 1.9*dt));
-  let diff = face - g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); g.rotation.y += diff*Math.min(1, dt*6);
-  const near = Math.hypot(c.x-g.position.x, c.z-g.position.z) < 3.2;
-  if (near && !walking && !greeted) { greeted = true; greetT = 5; }
-  if (Math.hypot(c.x-g.position.x, c.z-g.position.z) > 6) greeted = false;
-  greetT = Math.max(0, greetT - dt);
-  greet += ((greetT > 0 && !walking ? 1 : 0) - greet)*Math.min(1, dt*5);
-  bubble.visible = greet > .5;
-  if (!seller.ok) return;
-  seller.play(walking ? "walk" : "idle");
-  seller.mixer.update(dt);
-  if (greet > .02) {
-    reach(seller, "Right", v3(.02, 1.3, .17), v3(-1, -.5, .1), greet);
-    const spine = seller.bone("Spine1"), up = v3(0, 1, .22*greet).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()));
-    aim(spine, seller.bone("Spine2"), up, greet);
-  }
-}
-
 /* gullar */
 [[-10.5,-14],[10.5,-14],[-10.5,8],[10.5,8]].forEach(([x,z]) => topiary(x, z));
 /* markaziy podium */
@@ -626,8 +494,7 @@ el.addEventListener("pointerup", e => {
   ptr.set(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1); ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects(scene.children, true)[0];
   if (!hit) return;
-  if (hit.object.userData.seller) openChat();
-  else if (hit.object.userData.stand !== undefined) open(hit.object.userData.stand);
+  if (hit.object.userData.stand !== undefined) open(hit.object.userData.stand);
   else if (hit.object === floor || hit.object === road) { const t = hit.point.clone(); clamp(t); fly(t.x, t.z, yaw, pitch); }
 });
 function clamp(p) {
@@ -711,7 +578,7 @@ $("fsBtn").onclick = () => {
 };
 
 /* ---------- sotuvchi bilan suhbat ---------- */
-const chat = [["bot", "Assalomu alaykum! Men sotuvchiman. Qaysi setka kerak? O‘lcham yoki yetkazib berish haqida so‘rang."]];
+const chat = [["bot", "Assalomu alaykum! Qaysi setka kerak? O‘lcham yoki yetkazib berish haqida so‘rang."]];
 function localAnswer(q) {
   const norm = t => t.toLowerCase().replace(/[‘’ʻʼ'`]/g, "").replace(/×/g, "x");
   const n = norm(q);
@@ -731,10 +598,9 @@ async function ask(q) {
   } catch { return localAnswer(q); }
 }
 function openChat() {
-  { const g = seller.g.position, c = camera.position, d = v3(c.x-g.x, 0, c.z-g.z); if (d.length() > 3 || c.z > 10.4) { if (c.z > 10.4) d.set(0,0,1); d.setLength(2.3); fly(g.x+d.x, g.z+d.z, Math.atan2(d.x, d.z), -.32); } else fly(c.x, c.z, Math.atan2(d.x, d.z), -.32); greeted = false; }
   $("modal").hidden = true;
   const P = $("panel"); P.hidden = false;
-  P.innerHTML = `<button class="x">✕</button><h3>Sotuvchi</h3><div class="stack"><div id="log" class="stack"></div>
+  P.innerHTML = `<button class="x">✕</button><h3>Savol-javob</h3><div class="stack"><div id="log" class="stack"></div>
     <form id="ask" class="row"><input id="q" placeholder="Savolingiz…" maxlength="300" autocomplete="off" style="flex:4"><button class="red">➤</button></form>
     <a href="https://t.me/idealsetka_rasmiy" target="_blank" rel="noopener">Jonli operatorga yozish</a></div>`;
   P.querySelector(".x").onclick = () => P.hidden = true;
@@ -754,7 +620,7 @@ function openChat() {
 
 const navBtn = (t, fn) => { const b = document.createElement("button"); b.textContent = t; b.onclick = fn; $("nav").append(b); };
 navBtn("🚪 Kirish", () => { $("panel").hidden = true; fly(0, 7, 0, -.03); });
-navBtn("💬 Sotuvchi", openChat);
+navBtn("💬 Savol berish", openChat);
 stands.forEach((s,i) => navBtn(s.cat.name, () => open(i)));
 setTimeout(() => $("hint").style.opacity = 0, 9000);
 
@@ -804,8 +670,6 @@ renderer.setAnimationLoop(() => {
   p.y = 1.7 + (step > .002 ? Math.sin(walked*5.5)*.03 : 0);
   camera.rotation.set(pitch, yaw, 0);
   show.rotation.y += dt*.35;
-  updateSeller(dt);
-  clerks.forEach(c => sit(c, clock.elapsedTime));
   renderer.render(scene, camera);
 });
 addEventListener("resize", () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
