@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>IDEAL SETKA — 3D showroom</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Roboto+Condensed:wght@800&display=swap">
@@ -35,6 +37,8 @@ button{cursor:pointer}
 #callBtn{background:#e8131a}
 #contacts{right:68px;top:146px;padding:12px;display:grid;gap:10px}
 #contacts a{color:#14181f;text-decoration:none;font-weight:700;padding:8px;border-radius:8px;background:#eef0f5}
+body.clean #nav,body.clean #brand,body.clean #cartBtn,body.clean #hint,body.clean #callBtn{display:none}
+body.clean #pad{bottom:12px}body.clean #side{top:12px}
 #hint{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#000a;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;width:max-content;max-width:94vw;text-align:center;pointer-events:none;transition:opacity 1s}
 [hidden]{display:none!important}
 #err{position:fixed;inset:0;display:grid;place-items:center;color:#fff;padding:30px;text-align:center}
@@ -683,11 +687,27 @@ function showCart() {
 $("cartBtn").onclick = showCart;
 $("callBtn").onclick = () => $("contacts").hidden = !$("contacts").hidden;
 $("tgLink").onclick = e => { if (tg?.initData && tg.openTelegramLink) { e.preventDefault(); tg.openTelegramLink(e.currentTarget.href); } };
+/* To‘liq ekran: avval Telegram / brauzer usuli; ruxsat bo‘lmasa, panellar yashirilib ko‘rinish kengaytiriladi */
+const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement || tg?.isFullscreen);
+function toast(text) {
+  const t = document.createElement("div"); t.textContent = text;
+  t.style.cssText = "position:fixed;left:12px;right:12px;top:64px;background:#000c;color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;text-align:center;z-index:9";
+  document.body.append(t); setTimeout(() => t.remove(), 6000);
+}
 $("fsBtn").onclick = () => {
-  if (tg?.initData && tg.isVersionAtLeast?.("8.0")) return tg.isFullscreen ? tg.exitFullscreen() : tg.requestFullscreen();
-  const d = document.documentElement, on = document.fullscreenElement || document.webkitFullscreenElement;
-  const fn = on ? (document.exitFullscreen || document.webkitExitFullscreen) : (d.requestFullscreen || d.webkitRequestFullscreen);
-  if (fn) fn.call(on ? document : d); else alert("Bu qurilmada to‘liq ekran qo‘llab-quvvatlanmaydi.");
+  if (document.body.classList.contains("clean") || fsOn()) {
+    document.body.classList.remove("clean"); $("fsBtn").textContent = "⛶";
+    try { if (tg?.isFullscreen) tg.exitFullscreen(); else if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch {}
+    return;
+  }
+  document.body.classList.add("clean"); $("fsBtn").textContent = "✕"; $("panel").hidden = $("modal").hidden = $("contacts").hidden = true;
+  tg?.expand?.();
+  try {
+    const d = document.documentElement, fn = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (tg?.initData && tg.isVersionAtLeast?.("8.0")) tg.requestFullscreen();
+    else if (fn) fn.call(d)?.catch?.(() => {});
+  } catch {}
+  setTimeout(() => { if (!fsOn() && document.body.classList.contains("clean")) toast("Panellar yashirildi. Bu qurilma to‘liq ekranga ruxsat bermadi. iPhone’da: Safari → Ulashish → “Bosh ekranga qo‘shish”, keyin o‘sha belgidan oching."); }, 900);
 };
 
 /* ---------- sotuvchi bilan suhbat ---------- */
