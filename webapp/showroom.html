@@ -489,7 +489,7 @@ quoin(11); for (let i=0;i<9;i++) box(scene, i%2 ? .55 : .8, .3, .1, frame, 11, 7
     [["IDEAL", 130, "#2f55ff", "#3b66ff"], ["SETKA", 305, "#ee3a2c", "#ff4a38"]].forEach(([t, y, fill, glow]) => {
       g.shadowColor = glow; g.shadowBlur = 40; g.lineWidth = 14; g.strokeStyle = "#fff"; g.strokeText(t, 450, y);
       g.shadowBlur = 0; g.fillStyle = fill; g.fillText(t, 450, y); g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(t, 450, y); }); });
-  add(f, new THREE.PlaneGeometry(7.4, 7.4*420/1536), new THREE.MeshBasicMaterial({map:name, transparent:true, toneMapped:false}), 0, 11.0, .2);
+  add(f, new THREE.PlaneGeometry(6.0, 6.0*420/1536), new THREE.MeshBasicMaterial({map:name, transparent:true, toneMapped:false}), .7, 11.0, .2);
   /* gulzor, archalar, zanjirli ustunchalar */
   const soil = mat(0x4a4038, 1), curb = mat(0xb9b3a8, .9), bush = mat(0x2e4a2c, 1), rust = mat(0x4a3027, .7, .5);
   bx(10.4, .12, 1.2, soil, 0, -.3, .8); bx(10.6, .24, .18, curb, 0, -.27, 1.48);
