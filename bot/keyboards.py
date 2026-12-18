@@ -11,10 +11,6 @@ from bot.utils import product_short_label, format_price
 def main_menu_kb(categories, webapp_enabled: bool = True):
     rows = []
     if WEBAPP_URL and webapp_enabled:
-        rows.append(
-            [InlineKeyboardButton(text="🛒 Mini App / Buyurtma", web_app=WebAppInfo(url=WEBAPP_URL))]
-        )
-    if WEBAPP_URL and webapp_enabled:
         showroom_url = WEBAPP_URL.rstrip("/") + "/showroom.html"
         rows.append(
             [InlineKeyboardButton(text="🏬 3D Showroom", web_app=WebAppInfo(url=showroom_url))]
