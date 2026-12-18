@@ -53,9 +53,9 @@ DELIVERY_TEXT = "Yetkazish narxlari kelishilgan holatda."
 
 # ---- Aloqa ma'lumotlari ----
 CONTACT_TEXT = (
-    "📞 <b>Telefon:</b>\n+998 55 500 10 06\n\n"
+    "📞 <b>Telefon:</b>\n+998 99 906 10 06\n\n"
     "📍 <b>Manzil:</b>\nhttps://maps.app.goo.gl/YJf43hSMwrqSaZNm8?g_st=ic\n\n"
-    "🕐 <b>Ish vaqti:</b>\nDushanba-Shanba, 08:00-17:30\n\n"
+    "🕐 <b>Ish vaqti:</b>\nDushanba-Shanba, 08:00-17:00\n\n"
     "📱 <b>Qo‘shimcha aloqa:</b>\n@idealsetka_rasmiy"
 )
 

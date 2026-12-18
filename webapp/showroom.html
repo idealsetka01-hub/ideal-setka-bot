@@ -749,7 +749,7 @@ function localAnswer(q) {
   const norm = t => t.toLowerCase().replace(/[‘’ʻʼ'`]/g, "").replace(/×/g, "x");
   const n = norm(q);
   if (/yetkaz|dostav/.test(n)) return "Yetkazib berish narxi kelishilgan holda.";
-  if (/telefon|manzil|aloqa|qayerda|ish vaqti/.test(n)) return "Telefon: +998 99 906 10 06. Ish vaqti: Du–Sha, 08:00–17:30. Manzil: https://maps.app.goo.gl/YJf43hSMwrqSaZNm8";
+  if (/telefon|manzil|aloqa|qayerda|ish vaqti/.test(n)) return "Telefon: +998 99 906 10 06. Ish vaqti: Du–Sha, 08:00–17:00. Manzil: https://maps.app.goo.gl/YJf43hSMwrqSaZNm8";
   const keys = [[/yol/,0],[/rabit/,1],[/gisht/,2],[/suvoq/,3],[/qush/,4],[/tikon/,5],[/eco|eko|chim|barg/,6],[/3 ?d|zabor/,7]];
   const hit = keys.find(([r]) => r.test(n));
   if (!hit) return "Qaysi turi kerak: yo‘l setka, rabitsa, g‘isht, suvoq, qush setka, tikon sim, eco zabor yoki 3D zabor? Operator: +998 99 906 10 06.";
