@@ -756,9 +756,10 @@ function localAnswer(q) {
   const c = stands[hit[1]].cat;
   return `${c.name}: ${c.items.length} xil, o‘lcham mavjud, stendini bosib ko‘ring. Narxni operator aytadi: +998 99 906 10 06.`;
 }
+const API_BASE = "";   // fayl sifatida ochilsa: bot serveri manzili, masalan "https://nom.onrender.com"
 async function ask(q) {
   try {
-    const r = await fetch("/api/ask", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({question:q})});
+    const r = await fetch(API_BASE + "/api/ask", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({question:q, history:chat.slice(-9, -2).map(([w,t]) => ({role:w === "me" ? "user" : "assistant", text:t}))})});
     if (!r.ok) throw 0;
     return (await r.json()).answer;
   } catch { return localAnswer(q); }
@@ -767,7 +768,7 @@ function openChat() {
   $("modal").hidden = true;
   const P = $("panel"); P.hidden = false;
   P.innerHTML = `<button class="x">✕</button><h3>Savol-javob</h3><div class="stack"><div id="log" class="stack"></div>
-    <form id="ask" class="row"><input id="q" placeholder="Savolingiz…" maxlength="300" autocomplete="off" style="flex:4"><button class="red">➤</button></form>
+    <form id="ask" class="row"><input id="q" placeholder="Savolingiz…" maxlength="500" autocomplete="off" style="flex:4"><button class="red">➤</button></form>
     <a href="https://t.me/idealsetka_rasmiy" target="_blank" rel="noopener">Jonli operatorga yozish</a></div>`;
   P.querySelector(".x").onclick = () => P.hidden = true;
   const draw = () => {

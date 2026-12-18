@@ -4,6 +4,7 @@ FastAPI backend: Telegram Mini App uchun statik fayllarni va REST API'ni xizmat 
 Mini App orqali berilgan buyurtmalar shu yerdan bot.orders.finalize_order() orqali
 bevosita Telegram bot backendiga (bir xil bazaga) yoziladi va adminlarga yuboriladi.
 """
+import asyncio
 import io
 import os
 import time
@@ -13,11 +14,10 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, conint, constr
 
-from config import TECH_TEXT, PAY_CODE_TO_NAME, AI_API_KEY
+from config import TECH_TEXT, PAY_CODE_TO_NAME, AI_API_KEY, AI_MODEL, CONTACT_TEXT, DELIVERY_TEXT
 from database import models
 from bot import bot_instance
 from bot.orders import finalize_order
-from bot.handlers.ai import _ask_ai_model
 from bot.utils import product_full_description, format_price
 
 app = FastAPI(title="IDEAL SETKA API")
@@ -197,9 +197,25 @@ async def api_create_order(payload: OrderIn):
 # ---------------------------------------------------------------------------
 _ask_times: list[float] = []
 
+_SHOWROOM_SYSTEM = (
+    "Sen IDEAL SETKA showroomidagi tajribali, samimiy sotuv maslahatchisisan (Andijon; setka, panjara, "
+    "tikon sim, 3D zabor va shunga o'xshash mahsulotlar). Mijoz bilan xuddi do'konda yuzma-yuz gaplashayotgan "
+    "yaxshi sotuvchidek gaplash: iliq, oddiy jonli o'zbek tilida (kerak bo'lsa rus tiliga o'tasan), 'siz' deb, "
+    "qisqa va tushunarli — odatda 2–5 gap, telefon ekranida o'qishga qulay. Ro'yxat va katta formatlashdan qoch.\n"
+    "- Setka, zabor, montaj, qurilish, tanlash bo'yicha chuqur va amaliy maslahat ber; mijozning maqsadini aniqlashtiruvchi "
+    "bitta qisqa savol berishing mumkin (qancha uzunlik, nima uchun, qanday sharoit).\n"
+    "- Boshqa har qanday mavzudagi savolga ham (sotuvga aloqasi bo'lmasa ham) oddiy suhbatdoshdek erkin, foydali javob ber.\n"
+    "- Mahsulot nomi, o'lcham va turlarini faqat quyidagi ro'yxatdan ol, o'zingdan to'qima. Ro'yxatda yo'q narsani "
+    "'aniq bilmayman, operator aytadi' deb ayt.\n"
+    "- Showroomda NARX AYTILMAYDI: narx so'ralsa, mehr bilan operatorga yo'naltir: +998 99 906 10 06 yoki Telegram @idealsetka_rasmiy.\n"
+    "- Agar mijoz chin dildan so'rasa — sen sun'iy intellekt ekanligingni yashirma; o'zingni odam deb aldama.\n"
+    f"- Yetkazib berish: {DELIVERY_TEXT}\n- Aloqa:\n{CONTACT_TEXT}"
+)
+
 
 class AskIn(BaseModel):
-    question: constr(min_length=1, max_length=300)
+    question: constr(min_length=1, max_length=500)
+    history: list[dict] = []
 
 
 @app.post("/api/ask")
@@ -219,8 +235,26 @@ async def api_ask(payload: AskIn):
     try:
         # Showroomda narx ko'rsatilmaydi: AI'ga katalog narxsiz beriladi
         catalog = "\n".join(f"- {p['category_name']}: {product_full_description(p)} ({p['unit']})" for p in rows)
-        note = "\n\n(Showroom: narx aytma, narx so'ralsa operatorga yo'naltir: +998 99 906 10 06.)"
-        answer = await _ask_ai_model(payload.question + note, catalog)
+        system = _SHOWROOM_SYSTEM + "\n\nMAHSULOTLAR (narxsiz):\n" + catalog
+        msgs = []
+        for h in payload.history[-8:]:
+            role = "user" if h.get("role") == "user" else "assistant"
+            text = str(h.get("text", ""))[:600]
+            if text and (not msgs or msgs[-1]["role"] != role):
+                msgs.append({"role": role, "content": text})
+        if msgs and msgs[0]["role"] != "user":
+            msgs.pop(0)
+        if msgs and msgs[-1]["role"] == "user":
+            msgs.pop()
+        msgs.append({"role": "user", "content": payload.question})
+
+        def _call():
+            import anthropic
+            resp = anthropic.Anthropic(api_key=AI_API_KEY).messages.create(
+                model=AI_MODEL, max_tokens=700, system=system, messages=msgs)
+            return "".join(b.text for b in resp.content if getattr(b, "type", None) == "text")
+
+        answer = await asyncio.to_thread(_call)
     except Exception:
         raise HTTPException(status_code=502, detail="AI javob bermadi.")
     return {"answer": answer.strip()}
