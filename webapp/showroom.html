@@ -483,16 +483,18 @@ quoin(11); for (let i=0;i<9;i++) box(scene, i%2 ? .55 : .8, .3, .1, frame, 11, 7
     [-.66,.66].forEach(dx => bx(.05, 3.3, .04, dark, x+dx, 1.9, .09));
   });
   try { await document.fonts.load('900 100px Montserrat'); } catch {}
-  const name = canvasTex(1536, 560, g => {
-    if (emblem) { const c = document.createElement("canvas"); c.width = emblem.width; c.height = emblem.height; const x = c.getContext("2d"); x.drawImage(emblem,0,0); const d = x.getImageData(0,0,c.width,c.height), px = d.data; for (let i=0;i<px.length;i+=4) if (px[i] < 90 && px[i+1] < 90 && px[i+2] < 110) { px[i]=px[i+1]=px[i+2]=255; } x.putImageData(d,0,0); g.drawImage(c, 40, 100, 400, 380); }
+  const logoC = (() => { if (!emblem) return null; const c = document.createElement("canvas"); c.width = emblem.width; c.height = emblem.height; const x = c.getContext("2d"); x.drawImage(emblem,0,0); const d = x.getImageData(0,0,c.width,c.height), px = d.data; for (let i=0;i<px.length;i+=4) if (px[i] < 90 && px[i+1] < 90 && px[i+2] < 110) { px[i]=px[i+1]=px[i+2]=255; } x.putImageData(d,0,0); return c; })();
+  const draw = (g, mode) => {
     g.textBaseline = "middle"; g.textAlign = "left"; g.lineJoin = "round"; g.font = '900 215px Montserrat,"Arial Black",sans-serif';
-    [["IDEAL", 175, "#2f55ff", "#3b66ff"], ["SETKA", 400, "#ee3a2c", "#ff4a38"]].forEach(([t, y, fill, glow]) => {
+    if (logoC) { if (mode === "side") { const t = document.createElement("canvas"); t.width = 400; t.height = 380; const x = t.getContext("2d"); x.drawImage(logoC, 0, 0, 400, 380); x.globalCompositeOperation = "source-in"; x.fillStyle = "#5a5d63"; x.fillRect(0,0,400,380); g.drawImage(t, 40, 100); } else g.drawImage(logoC, 40, 100, 400, 380); }
+    [["IDEAL", 175, "#2f55ff", "#3b66ff", "#10206b"], ["SETKA", 400, "#ee3a2c", "#ff4a38", "#6b140e"]].forEach(([t, y, fill, glow, dark]) => {
+      if (mode === "side") { g.lineWidth = 16; g.strokeStyle = dark; g.fillStyle = dark; g.strokeText(t, 470, y); g.fillText(t, 470, y); return; }
       g.save(); g.shadowColor = glow; g.shadowBlur = 55; g.lineWidth = 16; g.strokeStyle = "#fff"; g.strokeText(t, 470, y); g.strokeText(t, 470, y); g.restore();
-      g.fillStyle = fill; g.fillText(t, 470, y);
-      g.lineWidth = 4; g.strokeStyle = "#fff"; g.strokeText(t, 470, y);
-      g.save(); g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; g.fillRect(470, y-30, 1100, 6); g.fillRect(470, y+34, 1100, 6); g.restore(); }); });
-  bx(5.4, 2.25, .16, mat(0x14161b, .45, .3), 0, 11.0, .1); bx(5.55, .12, .24, clad, 0, 12.18, .12); bx(5.55, .12, .24, clad, 0, 9.82, .12);
-  add(f, new THREE.PlaneGeometry(5.2, 5.2*560/1536), new THREE.MeshBasicMaterial({map:name, transparent:true, toneMapped:false}), 0, 11.0, .2);
+      g.fillStyle = fill; g.fillText(t, 470, y); g.lineWidth = 4; g.strokeStyle = "#fff"; g.strokeText(t, 470, y); }); };
+  const frontT = canvasTex(1536, 560, g => draw(g, "front")), sideT = canvasTex(1536, 560, g => draw(g, "side"));
+  const PW = 5.2, PH = 5.2*560/1536;
+  for (let i = 0; i < 9; i++) add(f, new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({map:sideT, transparent:true, alphaTest:.5, toneMapped:false}), 0, 11.0, .02 + i*.012);
+  add(f, new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({map:frontT, transparent:true, toneMapped:false}), 0, 11.0, .13);
   /* gulzor, archalar, zanjirli ustunchalar */
   const soil = mat(0x4a4038, 1), curb = mat(0xb9b3a8, .9), bush = mat(0x2e4a2c, 1), rust = mat(0x4a3027, .7, .5);
   bx(10.4, .12, 1.2, soil, 0, -.3, .8); bx(10.6, .24, .18, curb, 0, -.27, 1.48);
