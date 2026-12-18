@@ -71,10 +71,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 /* ---------- sahna ---------- */
-const WEAK = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3 || /Android [4-8]\b|iPhone OS (9|10|11|12|13)_/.test(navigator.userAgent);
-let pr = Math.min(devicePixelRatio, WEAK ? 1.25 : 1.75); const prMax = pr;
-const renderer = new THREE.WebGLRenderer({antialias:!WEAK, powerPreference:"high-performance"});
-renderer.setPixelRatio(pr);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -491,7 +489,7 @@ quoin(11); for (let i=0;i<9;i++) box(scene, i%2 ? .55 : .8, .3, .1, frame, 11, 7
     [["IDEAL", 130, "#2f55ff", "#3b66ff"], ["SETKA", 305, "#ee3a2c", "#ff4a38"]].forEach(([t, y, fill, glow]) => {
       g.shadowColor = glow; g.shadowBlur = 40; g.lineWidth = 14; g.strokeStyle = "#fff"; g.strokeText(t, 450, y);
       g.shadowBlur = 0; g.fillStyle = fill; g.fillText(t, 450, y); g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(t, 450, y); }); });
-  add(f, new THREE.PlaneGeometry(6.0, 6.0*420/1536), new THREE.MeshBasicMaterial({map:name, transparent:true, toneMapped:false}), .7, 11.0, .2);
+  add(f, new THREE.PlaneGeometry(7.4, 7.4*420/1536), new THREE.MeshBasicMaterial({map:name, transparent:true, toneMapped:false}), 0, 11.0, .2);
   /* gulzor, archalar, zanjirli ustunchalar */
   const soil = mat(0x4a4038, 1), curb = mat(0xb9b3a8, .9), bush = mat(0x2e4a2c, 1), rust = mat(0x4a3027, .7, .5);
   bx(10.4, .12, 1.2, soil, 0, -.3, .8); bx(10.6, .24, .18, curb, 0, -.27, 1.48);
@@ -801,18 +799,7 @@ setTimeout(() => $("hint").style.opacity = 0, 9000);
 
 /* ---------- animatsiya ---------- */
 const clock = new THREE.Clock(), last = camera.position.clone(); let walked = 0;
-let fpsT = performance.now(), fpsN = 0, lowStreak = 0, highStreak = 0, tier = 0;
-function adapt() {   // kadr tezligiga qarab piksel zichligi va og'ir effektlar avtomatik sozlanadi
-  fpsN++; const now = performance.now(); if (now - fpsT < 1500) return;
-  const fps = fpsN*1000/(now - fpsT); fpsN = 0; fpsT = now;
-  if (fps < 38) { lowStreak++; highStreak = 0; } else if (fps > 56) { highStreak++; lowStreak = 0; } else { lowStreak = highStreak = 0; }
-  if (lowStreak >= 1) { lowStreak = 0;
-    if (pr > .7) { pr = Math.max(.7, pr - .25); renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); }
-    else if (tier === 0) { tier = 1; renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
-    else if (tier === 1) { tier = 2; mirror.visible = false; } }
-  else if (highStreak >= 4 && tier === 0 && pr < prMax) { highStreak = 0; pr = Math.min(prMax, pr + .25); renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } }
 renderer.setAnimationLoop(() => {
-  adapt();
   const dt = Math.min(clock.getDelta(), .05), p = camera.position;
   const f = (keys.KeyW||keys.ArrowUp||0) - (keys.KeyS||keys.ArrowDown||0), s = (keys.KeyD||0) - (keys.KeyA||0);
   yaw += ((keys.ArrowLeft||0) - (keys.ArrowRight||0))*1.8*dt;
