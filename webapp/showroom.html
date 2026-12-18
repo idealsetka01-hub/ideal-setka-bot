@@ -346,7 +346,16 @@ const Z = FALLBACK.map(zone);
   [[-.2,-.38],[.2,-.02],[-.1,.36],[0,-.2,.3]].forEach(([dx,dz,dy=0]) => {
     const s = [], k = []; for (let i=0;i<120;i++) { const a = i*.42, r = .25+Math.sin(i*1.7)*.03, y = .2+dy+i*.0022, b = a+.42; const A = [x+dx+r*Math.cos(a), y, z+dz+r*Math.sin(a)], B = [x+dx+r*Math.cos(b), y+.012*Math.sin(i*2.3), z+dz+r*Math.sin(b)]; (Math.floor(i/4)%4 === 3 ? k : s).push([A,B]); if (i%4===0) k.push([[A[0]-.04,A[1]-.035,A[2]],[A[0]+.04,A[1]+.035,A[2]]], [[A[0],A[1]+.035,A[2]-.04],[A[0],A[1]-.035,A[2]+.04]]); }
     wires(g, s, .0062, tikonW); wires(g, k, .0062, blk); });
-  paper(g, "ТИКОН СИМ", "3.0 мм · 1 кг = 10 м", x, .5, z+.78); solid(x, z, 1.2, 1.55); }
+  paper(g, "ТИКОН СИМ", "3.0 мм · 1 кг = 10 м", x, .5, z+.78); solid(x, z, 1.2, 1.55);
+  /* ikkinchi tur: spiral tikon sim, oldingi stendning oldida */
+  { const z2 = -11.7, n = 16, R = .3, y0 = .62, L = 1.0, s = [], k = [];
+    box(g, 1.15, .16, 1.15, dark, x, .08, z2);
+    const P = t => { const an = t*6.2832; return [x-L/2+(t/n)*L, y0+R*Math.sin(an), z2+R*Math.cos(an)]; };
+    for (let i=0;i<n*14;i++) { const A = P(i/14), B = P((i+1)/14); s.push([A,B]);
+      if (i%4===0) k.push([[A[0]-.05,A[1]-.05,A[2]],[A[0]+.05,A[1]+.05,A[2]]],[[A[0]-.05,A[1]+.05,A[2]],[A[0]+.05,A[1]-.05,A[2]]]); }
+    wires(g, s, .008, tikonW); wires(g, k, .008, blk);
+    solid(x, z2, 1.2, 1.2); }
+}
 
 /* 7) ECO ZABOR: old oyna bo‘ylab yashil rulonlar */
 { const g = Z[6];
@@ -589,7 +598,7 @@ function variant(g, cat, item) {
 
 const samples = [];
 /* ---------- bo‘limlar ---------- */
-const VIEWS = [[-1.2,-9,.75],[5.4,-5.9,-.15],[-5.2,-15,.95],[0,-3.9,0],[3.6,-2.2,-.75],[-8.7,-11.2,0],[4.4,-3.6,-2.6],[0,-15.2,0]];
+const VIEWS = [[-1.2,-9,.75],[5.4,-5.9,-.15],[-5.2,-15,.95],[0,-3.9,0],[3.6,-2.2,-.75],[-8.7,-9.6,0],[4.4,-3.6,-2.6],[0,-15.2,0]];
 const SIGNS = [[-2.6,2.45,-12.6],[5.9,2.75,-9.8],[-6.8,1.9,-16.9],[0,2.15,-6.4],[5.9,2.6,-4.9],[-8.75,1.55,-13.6],[6.2,2.65,-.9],[0,2.85,-19.2]];
 const signs = [];
 const stands = FALLBACK.map((cat, i) => {
