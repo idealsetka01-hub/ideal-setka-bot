@@ -437,6 +437,7 @@ const wood = tex(woodT, .45);
 { const x = -4.9, z = -3.4;
   box(scene, 2, .08, .8, dark, x, .04, z); [-.95,.95].forEach(dx => box(scene, .05, 1.9, .05, black, x+dx, .95, z)); [1.05, 1.62].forEach(y => box(scene, 1.95, .04, .05, black, x, y, z));
   for (let i=0;i<5;i++) bale(scene, x-.72+i*.36, z-.16, .17, i%2 ? 1.45 : 1.55, "grid", "#17191c", .08);
+  for (let i=0;i<5;i++) bale(scene, x-.72+i*.36, z+.22, .17, i%2 ? 1.55 : 1.45, "grid", "#17191c", .08);
   const b = add(scene, new THREE.PlaneGeometry(1.95, .26), bannerM, x, 1.8, z+.04); b.castShadow = false; box(scene, 2, .3, .05, black, x, 1.8, z);
   solid(x, z, 2.1, .9); }
 
