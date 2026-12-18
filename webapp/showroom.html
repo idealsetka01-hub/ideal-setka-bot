@@ -296,22 +296,21 @@ const Z = FALLBACK.map(zone);
 
 /* 1) YO‘L SETKA: A-shakldagi oq stendlar */
 [-6.2, -2.6, 1.0].forEach((x, n) => {
-  const g = Z[0], z = -12.6, L = 4, c = [.1, .15, .2][n], wood = mat(0x9b7448, .8);
-  /* yog'och taglik va ustma-ust taxlangan tekis kontakt to'r panellari */
-  [-1.0, 1.0].forEach(dz => { [-.35, 0, .35].forEach(dx => box(g, .1, .12, 1.8, wood, x+dx, .06, z+dz)); });
-  [-1.0, 1.0].forEach((dz, k) => {
-    const st = new THREE.Group(); st.position.set(x, .16, z+dz); g.add(st);
-    for (let l=0;l<34;l++) { const q = new THREE.Group(); q.position.set((Math.random()-.5)*.025, l*.026, (Math.random()-.5)*.03); q.rotation.y = (Math.random()-.5)*.012; st.add(q);
-      const sg = []; const nx = Math.round(1.0/c), nz = Math.round(1.9/c);
-      for (let a=0;a<=nx;a++) sg.push([[-.5+a*1.0/nx,0,-.95],[-.5+a*1.0/nx,0,.95]]);
-      for (let b=0;b<=nz;b++) sg.push([[-.5,.0,-.95+b*1.9/nz],[.5,.0,-.95+b*1.9/nz]]);
-      wires(q, sg, .0048, black); }
-    paper(st, "СЕТКА КОНТАКТНАЯ", ["Ø2,3 мм 100*100", "Ø2,8 мм 150*150", "Ø4,0 мм 200*200"][n], 0, .3, 1.0);
+  const g = Z[0], z = -12.6, L = 4;
+  const sh = new THREE.Shape(); sh.moveTo(-.5,0); sh.lineTo(.5,0); sh.lineTo(.16,1.35); sh.lineTo(-.16,1.35);
+  [-L/2, L/2-.05].forEach(dz => add(g, new THREE.ExtrudeGeometry(sh, {depth:.05, bevelEnabled:false}), white, x, .12, z+dz));
+  box(g, 1.06, .12, L+.04, dark, x, .06, z); box(g, .05, 1.2, L-.1, white, x, .72, z);
+  [-1, 1].forEach(side => {
+    const q = new THREE.Group(); q.position.set(x+side*.43, .16, z); q.rotation.y = side*Math.PI/2; g.add(q);
+    const tilt = new THREE.Group(); tilt.rotation.x = -.25; q.add(tilt);
+    const c = [.14, .19, .24][n];
+    wires(tilt, grid(L-.15, 1.12, c, c), .009, black);
+    wires(tilt, grid(L-.25, 1.06, c, c).map(([a,b]) => [[a[0]+.04,a[1]+.03,.04],[b[0]+.04,b[1]+.03,.04]]), .007, black);
+    paper(tilt, "СЕТКА КОНТАКТНАЯ", ["Ø2,3 мм 100*100", "Ø2,8 мм 150*150", "Ø4,0 мм 200*200"][n], side*1.4, .92, .08);
   });
-  /* tepada logotipli qora banner */
-  [-L/2+.1, 0, L/2-.1].forEach(dz => box(g, .05, 1.2, .05, black, x, 1.45, z+dz));
-  [-1,1].forEach(side => { const b = add(g, new THREE.PlaneGeometry(L, .25), bannerM, x+side*.045, 2.0, z); b.rotation.y = side*Math.PI/2; });
-  box(g, .07, .29, L+.06, black, x, 2.0, z); solid(x, z, 1.2, L);
+  [-L/2+.1, 0, L/2-.1].forEach(dz => box(g, .05, .5, .05, black, x, 1.55, z+dz));
+  [-1,1].forEach(side => { const b = add(g, new THREE.PlaneGeometry(L, .25), bannerM, x+side*.045, 1.82, z); b.rotation.y = side*Math.PI/2; });
+  box(g, .07, .29, L+.06, black, x, 1.82, z); solid(x, z, 1.1, L);
 });
 
 /* 2) SETKA RABITSA: aravachalardagi qora rulonlar */
