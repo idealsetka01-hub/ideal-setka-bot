@@ -222,6 +222,7 @@ class AskIn(BaseModel):
 async def api_ask(payload: AskIn):
     await _guard()
     if not AI_API_KEY:
+        print("AI_ERROR: ANTHROPIC_API_KEY o'rnatilmagan (Render Environment'da yo'q)", flush=True)
         raise HTTPException(status_code=503, detail="AI sozlanmagan.")
 
     # AI xarajatini cheklash: barcha mijozlar uchun daqiqasiga 20 ta savol
@@ -255,6 +256,9 @@ async def api_ask(payload: AskIn):
             return "".join(b.text for b in resp.content if getattr(b, "type", None) == "text")
 
         answer = await asyncio.to_thread(_call)
-    except Exception:
+    except Exception as e:
+        import logging
+        logging.getLogger("uvicorn.error").exception("AI /api/ask xatosi: %s", e)
+        print(f"AI_ERROR: {type(e).__name__}: {str(e)[:300]}", flush=True)
         raise HTTPException(status_code=502, detail="AI javob bermadi.")
     return {"answer": answer.strip()}
