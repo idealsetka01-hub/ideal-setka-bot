@@ -789,6 +789,7 @@ const navBtn = (t, fn) => { const b = document.createElement("button"); b.textCo
 navBtn("🚪 Kirish", () => { $("panel").hidden = true; fly(0, -2.4, 0, -.05); });
 navBtn("🏢 Binoning o‘ng tomoni", () => { $("panel").hidden = true; fly(innerWidth<innerHeight?33:29, -4.7, Math.PI/2, innerWidth<innerHeight?.3:.24); });
 navBtn("💬 Savol berish", openChat);
+{ const b = $("fsBtn"); b.textContent = "💬"; b.setAttribute("aria-label", "AI sotuvchi bilan suhbat"); b.title = "AI sotuvchi bilan suhbat"; b.onclick = () => { $("contacts").hidden = true; openChat(); }; b.style.background = "#1b2fc0"; b.style.color = "#fff"; }
 stands.forEach((s,i) => navBtn(s.cat.name, () => open(i)));
 setTimeout(() => $("hint").style.opacity = 0, 9000);
 
